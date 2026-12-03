@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 4 * * 2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      images: ${{ steps.compose.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Lint workflows
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint_1.7.12_linux_amd64.tar.gz' | sha256sum -c -
+          tar xf actionlint_1.7.12_linux_amd64.tar.gz actionlint
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/actionlint"
+      - name: Check deployment scripts and serve configuration
+        run: |
+          git ls-files -z '*.sh' | xargs -0 -r shellcheck
+          bash verify.sh --self-test
+          jq -e . serve.json >/dev/null
+      - name: Validate Compose files and collect pinned images
+        id: compose
+        shell: bash
+        run: |
+          cp .env.example .env
+          for file in docker-compose*.yml; do
+            docker compose -f "$file" config -q
+            docker compose -f "$file" config --images >> "$RUNNER_TEMP/images"
+          done
+          images=$(jq -Rsc 'split("\n") | unique | map(select(test("(@sha256:[0-9a-f]{64}|:[^/:@]+)$") and (endswith(":latest") | not)))' "$RUNNER_TEMP/images")
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+      - name: Scan Git history for secrets
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz' | sha256sum -c -
+          tar xf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+          ./gitleaks git --redact "$GITHUB_WORKSPACE"
+
+  scan:
+    needs: validate
+    if: needs.validate.outputs.images != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.validate.outputs.images) }}
+    name: Scan ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check for fixable high and critical vulnerabilities
+        env:
+          IMAGE: ${{ matrix.image }}
+          GRYPE_CHECK_FOR_APP_UPDATE: 'false'
+        run: |
+          curl -fsSLO --retry 3 https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz
+          echo 'f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538  grype_0.122.1_linux_amd64.tar.gz' | sha256sum -c -
+          tar xf grype_0.122.1_linux_amd64.tar.gz grype
+          ./grype "registry:$IMAGE" --only-fixed --fail-on high
