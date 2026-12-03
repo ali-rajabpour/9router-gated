@@ -88,7 +88,7 @@ services:
   # Separate container, so this third-party image reaches 9router over the
   # bridge like any remote client, never over 127.0.0.1.
   headroom:
-    image: ${HEADROOM_IMAGE:-ghcr.io/headroomlabs-ai/headroom@sha256:35b799e94eef4644cb15a2e695b4b99698fe7668614623e9338cb10c10ececf9}
+    image: ${HEADROOM_IMAGE:-ghcr.io/headroomlabs-ai/headroom@sha256:c960d8a9592e38b7a735d528d9c4c806d3f1ff98f12d07a106699f63f4c6601e}
     restart: unless-stopped
     expose:
       - "8787"
