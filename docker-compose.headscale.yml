@@ -62,7 +62,7 @@ services:
           memory: 256m
 
   9router:
-    image: ${NINEROUTER_IMAGE:-decolua/9router:0.5.123}
+    image: ${NINEROUTER_IMAGE:-decolua/9router:0.5.128}
     restart: unless-stopped
     # Own network namespace on the stack's private bridge. No ports are
     # published; the sidecar is the only way in from the mesh.
