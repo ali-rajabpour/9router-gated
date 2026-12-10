@@ -19,7 +19,7 @@
 services:
   # Mesh client in userspace mode: no NET_ADMIN, no /dev/net/tun.
   sidecar:
-    image: ${TAILSCALE_IMAGE:-tailscale/tailscale:v1.106.3}
+    image: ${TAILSCALE_IMAGE:-tailscale/tailscale:v1.106.4}
     restart: unless-stopped
     depends_on:
       - 9router
