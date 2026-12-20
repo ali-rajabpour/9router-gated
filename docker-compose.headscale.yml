@@ -19,7 +19,7 @@
 services:
   # Mesh client in userspace mode: no NET_ADMIN, no /dev/net/tun.
   sidecar:
-    image: ${TAILSCALE_IMAGE:-tailscale/tailscale:v1.106.3}
+    image: ${TAILSCALE_IMAGE:-tailscale/tailscale:v1.106.6}
     restart: unless-stopped
     depends_on:
       - 9router
@@ -62,7 +62,7 @@ services:
           memory: 256m
 
   9router:
-    image: ${NINEROUTER_IMAGE:-decolua/9router:0.6.2}
+    image: ${NINEROUTER_IMAGE:-decolua/9router:0.6.3}
     restart: unless-stopped
     # Own network namespace on the stack's private bridge. No ports are
     # published; the sidecar is the only way in from the mesh.
@@ -88,7 +88,7 @@ services:
   # Separate container, so this third-party image reaches 9router over the
   # bridge like any remote client, never over 127.0.0.1.
   headroom:
-    image: ${HEADROOM_IMAGE:-ghcr.io/headroomlabs-ai/headroom@sha256:50a43dfeb9d3d2c310a6ced0ff633617d9f5d9909aacfa373ea9c0de31753472}
+    image: ${HEADROOM_IMAGE:-ghcr.io/headroomlabs-ai/headroom@sha256:2e38696ef90c5e644f0536c1beb432f9e803080bbb22be38784223a46b9b55cc}
     restart: unless-stopped
     expose:
       - "8787"
