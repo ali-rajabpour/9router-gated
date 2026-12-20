@@ -49,7 +49,9 @@ jobs:
             docker compose -f "$file" config -q
             docker compose -f "$file" config --images >> "$RUNNER_TEMP/images"
           done
-          images=$(jq -Rsc 'split("\n") | unique | map(select(test("(@sha256:[0-9a-f]{64}|:[^/:@]+)$") and (endswith(":latest") | not)))' "$RUNNER_TEMP/images")
+          # Headscale mode builds :local images on top of these base images.
+          awk '$1 == "FROM" { print $2 }' images/Dockerfile >> "$RUNNER_TEMP/images"
+          images=$(jq -Rsc 'split("\n") | unique | map(select(test("(@sha256:[0-9a-f]{64}|:[^/:@]+)$") and (endswith(":latest") or endswith(":local") | not)))' "$RUNNER_TEMP/images")
           echo "images=$images" >> "$GITHUB_OUTPUT"
       - name: Scan Git history for secrets
         working-directory: ${{ runner.temp }}
@@ -70,8 +72,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      # This repo builds no images, so every image here is third-party and
-      # pulled as-is. A finding is upstream's to fix and is reported only:
+      # Every image here is third-party: either pulled as-is or the base of an
+      # images/Dockerfile stage. A finding is upstream's to fix and is reported only:
       # 9router, tailscale and headroom have no newer tag in their current
       # major line, so blocking on them would keep CI red indefinitely.
       - name: Scan image (report-only)
