@@ -9,7 +9,7 @@ RUN apk upgrade --no-cache \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
-FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # urllib3 (needed by botocore) and uv get their security releases; pip only
 # serves headroom's self-update, which never runs in this container.
@@ -18,5 +18,5 @@ RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get -y upgrade \
  && rm -rf /var/lib/apt/lists/*
 RUN --mount=from=uv,source=/uv,target=/bin/uv \
-    uv pip install --system --no-cache "uv>=0.13.4" "urllib3>=2.8.0" \
+    uv pip install --system --no-cache uv==0.14.0 urllib3==2.8.0 \
  && uv pip uninstall --system pip
