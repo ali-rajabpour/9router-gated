@@ -543,8 +543,8 @@ Polling instead. **Dokploy → Schedule Jobs → Create**:
   ```
 
 `pull_policy: always` in the Tailscale and SSH compose files makes the re-pull
-explicit rather than incidental. The Headscale compose file pins every image
-instead, so there you update by bumping `NINEROUTER_IMAGE` and redeploying. Confirm the exact endpoint name against your panel's
+explicit rather than incidental. The Headscale compose file builds 9Router and Headroom from
+`images/Dockerfile` instead, so there you update by bumping the tags in that file and redeploying. Confirm the exact endpoint name against your panel's
 `/swagger`. It has been `compose.deploy` in recent versions.
 
 **Understand what you turned on.** Tracking `:latest` with an unattended

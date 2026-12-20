@@ -62,7 +62,13 @@ services:
           memory: 256m
 
   9router:
-    image: ${NINEROUTER_IMAGE:-decolua/9router:0.6.3}
+    # Versions live in images/Dockerfile.
+    build:
+      context: ./images
+      target: ninerouter
+      pull: true
+      no_cache: true
+    image: 9router-gated-9router:local
     restart: unless-stopped
     # Own network namespace on the stack's private bridge. No ports are
     # published; the sidecar is the only way in from the mesh.
@@ -88,7 +94,13 @@ services:
   # Separate container, so this third-party image reaches 9router over the
   # bridge like any remote client, never over 127.0.0.1.
   headroom:
-    image: ${HEADROOM_IMAGE:-ghcr.io/headroomlabs-ai/headroom@sha256:2e38696ef90c5e644f0536c1beb432f9e803080bbb22be38784223a46b9b55cc}
+    # Versions live in images/Dockerfile.
+    build:
+      context: ./images
+      target: headroom
+      pull: true
+      no_cache: true
+    image: 9router-gated-headroom:local
     restart: unless-stopped
     expose:
       - "8787"
