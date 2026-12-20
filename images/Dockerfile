@@ -1,6 +1,6 @@
 # Upstream images plus current OS packages; both tags trail Alpine/Debian security
-# updates. docker-compose.headscale.yml builds each stage with pull + no_cache, so
-# every deploy picks up the latest packages.
+# updates. docker-compose.headscale.yml builds each stage with pull: true, so
+# a rebuilt upstream tag brings the latest packages.
 
 # The bundled npm and corepack are never used by 9router's server and carry their
 # own outdated dependencies.

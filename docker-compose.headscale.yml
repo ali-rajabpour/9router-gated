@@ -67,7 +67,6 @@ services:
       context: ./images
       target: ninerouter
       pull: true
-      no_cache: true
     image: 9router-gated-9router:local
     restart: unless-stopped
     # Own network namespace on the stack's private bridge. No ports are
@@ -99,7 +98,6 @@ services:
       context: ./images
       target: headroom
       pull: true
-      no_cache: true
     image: 9router-gated-headroom:local
     restart: unless-stopped
     expose:
